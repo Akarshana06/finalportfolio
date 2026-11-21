@@ -2,3 +2,7 @@ node_modules/
 dist/
 .npm-cache/
 .DS_Store
+
+# Raw extracted frames (optimized WebP animation assets are in public/)
+/video_frames/
+/frames/
