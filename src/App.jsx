@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import ChapterView from './components/ChapterView.jsx';
 import CinematicBook from './components/CinematicBook.jsx';
 import LandingScene from './components/LandingScene.jsx';
-import { playBookCloseSound, playMultiPageRiffle, playPageTurnSound } from './lib/audio.js';
+import { playBookCloseSound } from './lib/audio.js';
 
 export default function App() {
   const [phase, setPhase] = useState('intro'); // 'intro', 'idle', 'opening', 'contents', 'chapter', 'closing'
   const [chapter, setChapter] = useState(null);
-  const [turning, setTurning] = useState(false);
 
   const onReady = useCallback(() => setPhase((current) => (current === 'intro' ? 'idle' : current)), []);
 
@@ -17,8 +15,8 @@ export default function App() {
   //    - Front cover opens (26-48) with creak sound
   //    - Individual pages flip right-to-left while camera smoothly glides overhead (49-140) with page sounds
   //    - Page flipping stops at overhead angle (141-160)
-  //    - Camera settles/zooms overhead (161-190)
-  // 2. Settles on Frame 190 with illuminated contents on the RIGHT PAGE ONLY (Left page 100% blank)
+  //    - Camera settles overhead (161-190)
+  // 2. Settles on Frame 190 with progressive ink calligraphy reveal on the RIGHT PAGE ONLY
   const onBookClick = useCallback(() => {
     setPhase('opening');
     window.setTimeout(() => {
@@ -27,23 +25,13 @@ export default function App() {
   }, []);
 
   const selectChapter = useCallback((id) => {
-    playPageTurnSound();
-    setTurning(true);
-    window.setTimeout(() => {
-      setChapter(id);
-      setPhase('chapter');
-      setTurning(false);
-    }, 500);
+    setChapter(id);
+    setPhase('chapter');
   }, []);
 
   const backToContents = useCallback(() => {
-    playPageTurnSound();
-    setTurning(true);
-    window.setTimeout(() => {
-      setChapter(null);
-      setPhase('contents');
-      setTurning(false);
-    }, 450);
+    setChapter(null);
+    setPhase('contents');
   }, []);
 
   const backToLanding = useCallback(() => {
@@ -86,11 +74,6 @@ export default function App() {
           onClose={backToLanding}
         />
       </LandingScene>
-
-      {/* Page turning veil transition */}
-      <div className={`page-veil ${turning ? 'page-veil-on' : ''}`} aria-hidden="true">
-        <span />
-      </div>
     </div>
   );
 }

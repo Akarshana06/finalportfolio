@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   playBookCloseSound,
   playCoverCreakSound,
+  playMultiPageRiffle,
   playPageTurnSound,
   startPageFlippingAudio,
   stopPageFlippingAudio,
@@ -59,11 +60,11 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
   const animStateRef = useRef('IDLE');
   const [animState, setAnimState] = useState('IDLE');
 
-  // Chapter Navigation & Camera Zoom State
+  // Chapter Navigation State
   const [selectedChapter, setSelectedChapter] = useState(propChapter || null);
-  const [isZoomed, setIsZoomed] = useState(Boolean(propChapter));
   const [isFlippingPage, setIsFlippingPage] = useState(false);
-  const [flipDirection, setFlipDirection] = useState('forward');
+  const [inkRevealed, setInkRevealed] = useState(false);
+  const flipAnimIdRef = useRef(null);
 
   const isAnimatingRef = useRef(false);
   const animFrameIdRef = useRef(null);
@@ -81,7 +82,6 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
   useEffect(() => {
     if (propChapter !== undefined && propChapter !== selectedChapter) {
       setSelectedChapter(propChapter);
-      setIsZoomed(Boolean(propChapter));
     }
   }, [propChapter, selectedChapter]);
 
@@ -198,6 +198,15 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
     };
   }, [isOpening, drawFrame, changeAnimState]);
 
+  // Component unmount cleanup
+  useEffect(() => {
+    return () => {
+      if (animFrameIdRef.current) cancelAnimationFrame(animFrameIdRef.current);
+      if (flipAnimIdRef.current) cancelAnimationFrame(flipAnimIdRef.current);
+      stopPageFlippingAudio();
+    };
+  }, []);
+
   // Handle direct contents phase (e.g. reload or navigation)
   useEffect(() => {
     if (isContents && animStateRef.current !== 'PORTFOLIO_REVEAL') {
@@ -208,42 +217,79 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
     }
   }, [isContents, drawFrame, changeAnimState]);
 
-  // Interactive Chapter Click: Flips page and zooms camera in close
+  // Automatically mark ink as settled after reveal duration completes (~5s)
+  useEffect(() => {
+    if (animState === 'PORTFOLIO_REVEAL' && !inkRevealed) {
+      const timer = window.setTimeout(() => {
+        setInkRevealed(true);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [animState, inkRevealed]);
+
+  // Master Multiple Page Turning Animation using the authentic Google Flow frames
+  const triggerPageTurn = useCallback((targetChapterId) => {
+    if (isFlippingPage || isAnimatingRef.current) return;
+    if (flipAnimIdRef.current) cancelAnimationFrame(flipAnimIdRef.current);
+
+    setIsFlippingPage(true);
+    setInkRevealed(true);
+    playMultiPageRiffle();
+
+    const FLIP_START_FRAME = 116;
+    const FLIP_END_FRAME = 160;
+    const FLIP_DURATION = 1400; // 1.4s authentic multi-page riffle playback matching audio
+    const startTime = performance.now();
+
+    const pageFlipLoop = (now) => {
+      const elapsed = now - startTime;
+      const linearProgress = Math.min(1, elapsed / FLIP_DURATION);
+      // Smooth organic cubic easing
+      const progress = linearProgress < 0.5
+        ? 2 * linearProgress * linearProgress
+        : -1 + (4 - 2 * linearProgress) * linearProgress;
+
+      const targetF = Math.min(
+        FLIP_END_FRAME,
+        Math.max(FLIP_START_FRAME, Math.round(FLIP_START_FRAME + (FLIP_END_FRAME - FLIP_START_FRAME) * progress))
+      );
+      drawFrame(targetF);
+
+      if (linearProgress < 1) {
+        flipAnimIdRef.current = requestAnimationFrame(pageFlipLoop);
+      } else {
+        // Settle on clean reference frame 190
+        drawFrame(TOTAL_FRAMES);
+        setSelectedChapter(targetChapterId);
+        setIsFlippingPage(false);
+        if (targetChapterId && onSelect) onSelect(targetChapterId);
+        if (!targetChapterId && onBackToContents) onBackToContents();
+      }
+    };
+
+    flipAnimIdRef.current = requestAnimationFrame(pageFlipLoop);
+  }, [isFlippingPage, drawFrame, onSelect, onBackToContents]);
+
+  // Interactive Chapter Click: Plays authentic multiple page turn and opens chapter
   const handleOpenChapter = useCallback((chapterId) => {
-    playPageTurnSound();
-    setFlipDirection('forward');
-    setIsFlippingPage(true);
-    setIsZoomed(true);
+    triggerPageTurn(chapterId);
+  }, [triggerPageTurn]);
 
-    window.setTimeout(() => {
-      setSelectedChapter(chapterId);
-      setIsFlippingPage(false);
-      if (onSelect) onSelect(chapterId);
-    }, 380);
-  }, [onSelect]);
-
-  // Return to Table of Contents Index: Flips page back and zooms camera out
+  // Return to Table of Contents Index: Plays authentic multiple page turn and opens index
   const handleReturnToIndex = useCallback(() => {
-    playPageTurnSound();
-    setFlipDirection('backward');
-    setIsFlippingPage(true);
-    setIsZoomed(false);
-
-    window.setTimeout(() => {
-      setSelectedChapter(null);
-      setIsFlippingPage(false);
-      if (onBackToContents) onBackToContents();
-    }, 380);
-  }, [onBackToContents]);
+    triggerPageTurn(null);
+  }, [triggerPageTurn]);
 
   // Handle book closing
   const handleClose = useCallback(() => {
     if (animFrameIdRef.current) cancelAnimationFrame(animFrameIdRef.current);
+    if (flipAnimIdRef.current) cancelAnimationFrame(flipAnimIdRef.current);
     stopPageFlippingAudio();
     playBookCloseSound();
     changeAnimState('IDLE');
     setSelectedChapter(null);
-    setIsZoomed(false);
+    setInkRevealed(false);
+    setIsFlippingPage(false);
     isAnimatingRef.current = false;
     if (onClose) onClose();
   }, [onClose, changeAnimState]);
@@ -263,20 +309,291 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedChapter, isContents, handleReturnToIndex, handleClose]);
 
+  // Master Folio Content Renderer
+  const renderFolioContent = (chapterId, onReturn) => {
+    if (!chapterId || chapterId === 'contents') {
+      return (
+        <div className={`toc-inscribed-page ${inkRevealed ? 'toc-ink-settled' : 'toc-ink-revealing'}`}>
+          <header className="toc-page-header">
+            <span className="toc-flourish-crown">✦ · ⚜ · ✦</span>
+            <h2 className="toc-book-title">CONTENTS</h2>
+            <div className="antique-parchment-rule" />
+          </header>
+
+          <nav className="toc-inscribed-entries" aria-label="Table of Contents">
+            {/* I. AUTHOR EPILOGUE */}
+            <div
+              className="toc-chapter-row"
+              role="button"
+              tabIndex={isFlippingPage ? -1 : 0}
+              onClick={() => handleOpenChapter('epilogue')}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleOpenChapter('epilogue')}
+            >
+              <div className="toc-row-title-wrap">
+                <span className="toc-roman-numeral">I.</span>
+                <span className="toc-chapter-title">AUTHOR EPILOGUE</span>
+              </div>
+            </div>
+
+            {/* II. EXPERIENCE */}
+            <div
+              className="toc-chapter-row"
+              role="button"
+              tabIndex={isFlippingPage ? -1 : 0}
+              onClick={() => handleOpenChapter('experience')}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleOpenChapter('experience')}
+            >
+              <div className="toc-row-title-wrap">
+                <span className="toc-roman-numeral">II.</span>
+                <span className="toc-chapter-title">EXPERIENCE</span>
+              </div>
+            </div>
+
+            {/* III. SELECTED CHRONICLES */}
+            <div
+              className="toc-chapter-row"
+              role="button"
+              tabIndex={isFlippingPage ? -1 : 0}
+              onClick={() => handleOpenChapter('chronicles')}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleOpenChapter('chronicles')}
+            >
+              <div className="toc-row-title-wrap">
+                <span className="toc-roman-numeral">III.</span>
+                <span className="toc-chapter-title">SELECTED CHRONICLES</span>
+              </div>
+            </div>
+
+            {/* IV. FUTURE GOALS & INTERESTS */}
+            <div
+              className="toc-chapter-row"
+              role="button"
+              tabIndex={isFlippingPage ? -1 : 0}
+              onClick={() => handleOpenChapter('future')}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleOpenChapter('future')}
+            >
+              <div className="toc-row-title-wrap">
+                <span className="toc-roman-numeral">IV.</span>
+                <span className="toc-chapter-title">FUTURE GOALS &amp; INTERESTS</span>
+              </div>
+            </div>
+          </nav>
+
+          <footer className="toc-page-footer">
+            <div className="antique-parchment-rule-short" />
+            <span className="toc-colophon-mark">⚜</span>
+          </footer>
+        </div>
+      );
+    }
+
+    if (chapterId === 'epilogue') {
+      return (
+        <div className="chapter-folio-view">
+          <div className="folio-top-bar">
+            {onReturn && (
+              <button type="button" className="return-index-link" onClick={onReturn}>
+                <span>←</span> Return to Contents
+              </button>
+            )}
+            <span className="folio-leaf-indicator">FOLIO I · 03</span>
+          </div>
+
+          <div className="chapter-page-content">
+            <div className="chapter-eyebrow">
+              <span className="eyebrow-accent">✦</span> THE AUTHOR <span className="eyebrow-accent">✦</span>
+            </div>
+            <h2 className="chapter-heading">Author Epilogue</h2>
+            <p className="chapter-subheading">About the Maker · Philosophy &amp; Narrative</p>
+            <div className="antique-parchment-rule" />
+
+            <div className="chapter-body-placeholder">
+              <div className="author-monogram-line">
+                <span className="badge-letter">A</span>
+                <span className="badge-label">Akarshana</span>
+              </div>
+
+              <div className="placeholder-prose-block">
+                <p className="lead-paragraph">
+                  <span className="illuminated-drop-cap">I</span>
+                  n the intersection between cinema and code lies an obsession with tactile, deliberate design. Every screen is conceived not as a flat surface, but as an illuminated manuscript wrought in light, motion, and quiet wonder.
+                </p>
+                <p className="secondary-paragraph">
+                  This volume represents my dedication to high-craft front-end engineering, interactive 3D narrative systems, and spatial web design.
+                </p>
+              </div>
+
+              <div className="folio-flourish">⚜ · ✦ · ⚜</div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (chapterId === 'experience') {
+      return (
+        <div className="chapter-folio-view">
+          <div className="folio-top-bar">
+            {onReturn && (
+              <button type="button" className="return-index-link" onClick={onReturn}>
+                <span>←</span> Return to Contents
+              </button>
+            )}
+            <span className="folio-leaf-indicator">FOLIO II · 09</span>
+          </div>
+
+          <div className="chapter-page-content">
+            <div className="chapter-eyebrow">
+              <span className="eyebrow-accent">✦</span> ATELIER &amp; CRAFT <span className="eyebrow-accent">✦</span>
+            </div>
+            <h2 className="chapter-heading">Experience</h2>
+            <p className="chapter-subheading">Skills, Systems &amp; Project Introductions</p>
+            <div className="antique-parchment-rule" />
+
+            <div className="chapter-body-placeholder">
+              <div className="experience-inscribed-sections">
+                <div className="chapter-inscribed-section">
+                  <h4 className="section-ink-title">I. Creative Engineering</h4>
+                  <p className="section-ink-body">Interactive 3D, WebGL shaders, frame-by-frame canvas animation, and tactile micro-physics.</p>
+                </div>
+
+                <div className="chapter-inscribed-section">
+                  <h4 className="section-ink-title">II. Interface Architecture</h4>
+                  <p className="section-ink-body">Design systems, editorial typography, responsive canvas layouts, and high-performance front-end craft.</p>
+                </div>
+
+                <div className="chapter-inscribed-section">
+                  <h4 className="section-ink-title">III. Project Highlights</h4>
+                  <p className="section-ink-body">Lumen Journal, Forma Studio, and Fable &amp; Field.</p>
+                </div>
+              </div>
+
+              <div className="folio-flourish">⚜ · ✦ · ⚜</div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (chapterId === 'chronicles') {
+      return (
+        <div className="chapter-folio-view">
+          <div className="folio-top-bar">
+            {onReturn && (
+              <button type="button" className="return-index-link" onClick={onReturn}>
+                <span>←</span> Return to Contents
+              </button>
+            )}
+            <span className="folio-leaf-indicator">FOLIO III · 17</span>
+          </div>
+
+          <div className="chapter-page-content">
+            <div className="chapter-eyebrow">
+              <span className="eyebrow-accent">✦</span> SELECTED WORKS <span className="eyebrow-accent">✦</span>
+            </div>
+            <h2 className="chapter-heading">Selected Chronicles</h2>
+            <p className="chapter-subheading">Project Data, Technical Case Studies &amp; Archives</p>
+            <div className="antique-parchment-rule" />
+
+            <div className="chapter-body-placeholder">
+              <div className="chronicles-inscribed-list">
+                <div className="chronicle-ink-entry">
+                  <div className="chronicle-ink-head">
+                    <span className="chronicle-vol">VOL. I</span>
+                    <span className="chronicle-ink-name">Lumen Journal</span>
+                    <span className="chronicle-ink-date">2025</span>
+                  </div>
+                  <p className="chronicle-ink-text">A digital reading room scored with light, interactive typography, and dynamic ambient illumination.</p>
+                </div>
+
+                <div className="chronicle-ink-entry">
+                  <div className="chronicle-ink-head">
+                    <span className="chronicle-vol">VOL. II</span>
+                    <span className="chronicle-ink-name">Forma Studio</span>
+                    <span className="chronicle-ink-date">2025</span>
+                  </div>
+                  <p className="chronicle-ink-text">Tactile product interface and generative canvas geometries exploring organic haptic feedback.</p>
+                </div>
+
+                <div className="chronicle-ink-entry">
+                  <div className="chronicle-ink-head">
+                    <span className="chronicle-vol">VOL. III</span>
+                    <span className="chronicle-ink-name">The Codex Engine</span>
+                    <span className="chronicle-ink-date">2024</span>
+                  </div>
+                  <p className="chronicle-ink-text">Proprietary narrative codex system with 60 FPS frame sequence synchronization and spatial audio.</p>
+                </div>
+              </div>
+
+              <div className="folio-flourish">⚜ · ✦ · ⚜</div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (chapterId === 'future') {
+      return (
+        <div className="chapter-folio-view">
+          <div className="folio-top-bar">
+            {onReturn && (
+              <button type="button" className="return-index-link" onClick={onReturn}>
+                <span>←</span> Return to Contents
+              </button>
+            )}
+            <span className="folio-leaf-indicator">FOLIO IV · 25</span>
+          </div>
+
+          <div className="chapter-page-content">
+            <div className="chapter-eyebrow">
+              <span className="eyebrow-accent">✦</span> HORIZONS &amp; VISION <span className="eyebrow-accent">✦</span>
+            </div>
+            <h2 className="chapter-heading">Future Goals &amp; Interests</h2>
+            <p className="chapter-subheading">Aspirations, Research &amp; Future Inventions</p>
+            <div className="antique-parchment-rule" />
+
+            <div className="chapter-body-placeholder">
+              <div className="focus-inscribed-list">
+                <div className="focus-ink-block">
+                  <div className="focus-ink-tag">✦ SPATIAL WORLDS</div>
+                  <h4 className="focus-ink-head">Volumetric &amp; Cinematic Narratives</h4>
+                  <p className="focus-ink-body">Merging physical museum aesthetics, WebGPU real-time shaders, and spatial audio to build exploratory environments.</p>
+                </div>
+
+                <div className="focus-ink-block">
+                  <div className="focus-ink-tag">✦ ACOUSTIC TACTILITY</div>
+                  <h4 className="focus-ink-head">Organic Haptic Web Systems</h4>
+                  <p className="focus-ink-body">Synthesized physics-based micro-acoustics calibrated to scroll velocity, finger momentum, and friction.</p>
+                </div>
+
+                <div className="focus-ink-block">
+                  <div className="focus-ink-tag">✦ COLLABORATION</div>
+                  <h4 className="focus-ink-head">Ateliers &amp; Visionary Houses</h4>
+                  <p className="focus-ink-body">Partnering with design houses, authors, and experimental studios to construct lasting digital monographs.</p>
+                </div>
+              </div>
+
+              <div className="folio-flourish">⚜ · ✦ · ⚜</div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
   if (!isActive && !isClosing) {
     return null;
   }
 
   return (
     <div
-      className={`frame-book-animation-container ${isActive ? 'active' : ''} state-${animState} ${
-        isZoomed ? 'stage-zoomed-in' : ''
-      }`}
+      className={`frame-book-animation-container ${isActive ? 'active' : ''} state-${animState}`}
       role="region"
       aria-label="Interactive Cinematic Antique Book"
     >
-      {/* Zoom Stage Rig: wraps canvas and overlay so camera zooms in seamlessly in unison */}
-      <div className={`book-zoom-rig ${isZoomed ? 'camera-zoomed-in' : 'camera-overhead'}`}>
+      {/* Book Stage Rig: Grounds canvas and overlay firmly onto the table */}
+      <div className="book-zoom-rig camera-overhead">
         {/* 1920x1080 HTML5 Canvas rendering Google Flow frame sequence */}
         <canvas
           ref={canvasRef}
@@ -285,31 +602,20 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
           className="book-animation-canvas"
         />
 
-        {/* Dynamic 3D Page Turn Leaf: Fanning across during chapter transition */}
-        {isFlippingPage && (
-          <div
-            className={`dynamic-flipping-leaf ${
-              flipDirection === 'forward' ? 'leaf-flip-forward' : 'leaf-flip-backward'
-            }`}
-          >
-            <div className="leaf-face leaf-front" />
-            <div className="leaf-face leaf-back" />
-          </div>
-        )}
-
         {/* =====================================================================
             STRICT TWO-PAGE PORTFOLIO PRESENTATION:
             LEFT PAGE: 100% COMPLETELY EMPTY (Pristine antique paper texture of Frame 190)
-            RIGHT PAGE: Table of Contents Index OR Zoomed Chapter Page
+            RIGHT PAGE: Table of Contents Index OR Chapter Folio Page
             All text inked directly onto the parchment (Zero tabular/card backgrounds)
+            During page turn, overlay fades out cleanly while canvas flips real pages
             ===================================================================== */}
         <div
           className={`book-right-page-overlay ${
             animState === 'PORTFOLIO_REVEAL' ? 'overlay-visible' : 'overlay-hidden'
-          }`}
+          } ${isFlippingPage ? 'overlay-flipping' : ''}`}
         >
           {/* Top Close Folio Return Button (visible on index view) */}
-          {!selectedChapter && (
+          {!selectedChapter && !isFlippingPage && (
             <button
               type="button"
               className="book-close-button"
@@ -323,260 +629,7 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
 
           {/* Scrollable Folio Parchment Container */}
           <div className="folio-scroll-container">
-            {/* VIEW A: TABLE OF CONTENTS (Pure ink calligraphy inscribed on parchment) */}
-            {!selectedChapter && (
-              <div className="toc-inscribed-page">
-                <header className="toc-page-header">
-                  <span className="toc-flourish-crown">✦ · ⚜ · ✦</span>
-                  <h2 className="toc-book-title">Contents</h2>
-                  <div className="antique-parchment-rule" />
-                </header>
-
-                <nav className="toc-inscribed-entries" aria-label="Table of Contents">
-                  {/* I. Author Epilogue */}
-                  <div
-                    className="toc-chapter-row"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleOpenChapter('epilogue')}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleOpenChapter('epilogue')}
-                  >
-                    <div className="toc-row-title-wrap">
-                      <span className="toc-roman-numeral">I.</span>
-                      <span className="toc-chapter-title">Author Epilogue</span>
-                    </div>
-                  </div>
-
-                  {/* II. Experience */}
-                  <div
-                    className="toc-chapter-row"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleOpenChapter('experience')}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleOpenChapter('experience')}
-                  >
-                    <div className="toc-row-title-wrap">
-                      <span className="toc-roman-numeral">II.</span>
-                      <span className="toc-chapter-title">Experience</span>
-                    </div>
-                  </div>
-
-                  {/* III. Selected Chronicles */}
-                  <div
-                    className="toc-chapter-row"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleOpenChapter('chronicles')}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleOpenChapter('chronicles')}
-                  >
-                    <div className="toc-row-title-wrap">
-                      <span className="toc-roman-numeral">III.</span>
-                      <span className="toc-chapter-title">Selected Chronicles</span>
-                    </div>
-                  </div>
-
-                  {/* IV. Future Goals & Interests */}
-                  <div
-                    className="toc-chapter-row"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleOpenChapter('future')}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleOpenChapter('future')}
-                  >
-                    <div className="toc-row-title-wrap">
-                      <span className="toc-roman-numeral">IV.</span>
-                      <span className="toc-chapter-title">Future Goals & Interests</span>
-                    </div>
-                  </div>
-                </nav>
-
-                <footer className="toc-page-footer">
-                  <div className="antique-parchment-rule-short" />
-                  <span className="toc-colophon-mark">⚜</span>
-                </footer>
-              </div>
-            )}
-
-            {/* VIEW B: CHAPTER I — AUTHOR EPILOGUE (About Me) */}
-            {selectedChapter === 'epilogue' && (
-              <div className="chapter-folio-view">
-                <div className="folio-top-bar">
-                  <button type="button" className="return-index-link" onClick={handleReturnToIndex}>
-                    <span>←</span> Return to Contents
-                  </button>
-                  <span className="folio-leaf-indicator">FOLIO I · 03</span>
-                </div>
-
-                <div className="chapter-page-content">
-                  <div className="chapter-eyebrow">
-                    <span className="eyebrow-accent">✦</span> THE AUTHOR <span className="eyebrow-accent">✦</span>
-                  </div>
-                  <h2 className="chapter-heading">Author Epilogue</h2>
-                  <p className="chapter-subheading">About the Maker · Philosophy & Narrative</p>
-                  <div className="antique-parchment-rule" />
-
-                  <div className="chapter-body-placeholder">
-                    <div className="author-monogram-line">
-                      <span className="badge-letter">A</span>
-                      <span className="badge-label">Akarshana</span>
-                    </div>
-
-                    <div className="placeholder-prose-block">
-                      <p className="lead-paragraph">
-                        <span className="illuminated-drop-cap">I</span>
-                        n the intersection between cinema and code lies an obsession with tactile, deliberate design. Every screen is conceived not as a flat surface, but as an illuminated manuscript wrought in light, motion, and quiet wonder.
-                      </p>
-                      <p className="secondary-paragraph">
-                        This volume represents my dedication to high-craft front-end engineering, interactive 3D narrative systems, and spatial web design.
-                      </p>
-                    </div>
-
-                    <div className="folio-flourish">⚜ · ✦ · ⚜</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* VIEW C: CHAPTER II — EXPERIENCE (Skills & Project Introductions) */}
-            {selectedChapter === 'experience' && (
-              <div className="chapter-folio-view">
-                <div className="folio-top-bar">
-                  <button type="button" className="return-index-link" onClick={handleReturnToIndex}>
-                    <span>←</span> Return to Contents
-                  </button>
-                  <span className="folio-leaf-indicator">FOLIO II · 09</span>
-                </div>
-
-                <div className="chapter-page-content">
-                  <div className="chapter-eyebrow">
-                    <span className="eyebrow-accent">✦</span> ATELIER & CRAFT <span className="eyebrow-accent">✦</span>
-                  </div>
-                  <h2 className="chapter-heading">Experience</h2>
-                  <p className="chapter-subheading">Skills, Systems & Project Introductions</p>
-                  <div className="antique-parchment-rule" />
-
-                  <div className="chapter-body-placeholder">
-                    <div className="experience-inscribed-sections">
-                      <div className="chapter-inscribed-section">
-                        <h4 className="section-ink-title">I. Creative Engineering</h4>
-                        <p className="section-ink-body">Interactive 3D, WebGL shaders, frame-by-frame canvas animation, and tactile micro-physics.</p>
-                      </div>
-
-                      <div className="chapter-inscribed-section">
-                        <h4 className="section-ink-title">II. Interface Architecture</h4>
-                        <p className="section-ink-body">Design systems, editorial typography, responsive canvas layouts, and high-performance front-end craft.</p>
-                      </div>
-
-                      <div className="chapter-inscribed-section">
-                        <h4 className="section-ink-title">III. Project Highlights</h4>
-                        <p className="section-ink-body">Lumen Journal, Forma Studio, and Fable & Field.</p>
-                      </div>
-                    </div>
-
-                    <div className="folio-flourish">⚜ · ✦ · ⚜</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* VIEW D: CHAPTER III — SELECTED CHRONICLES (Project Archives) */}
-            {selectedChapter === 'chronicles' && (
-              <div className="chapter-folio-view">
-                <div className="folio-top-bar">
-                  <button type="button" className="return-index-link" onClick={handleReturnToIndex}>
-                    <span>←</span> Return to Contents
-                  </button>
-                  <span className="folio-leaf-indicator">FOLIO III · 17</span>
-                </div>
-
-                <div className="chapter-page-content">
-                  <div className="chapter-eyebrow">
-                    <span className="eyebrow-accent">✦</span> SELECTED WORKS <span className="eyebrow-accent">✦</span>
-                  </div>
-                  <h2 className="chapter-heading">Selected Chronicles</h2>
-                  <p className="chapter-subheading">Project Data, Technical Case Studies & Archives</p>
-                  <div className="antique-parchment-rule" />
-
-                  <div className="chapter-body-placeholder">
-                    <div className="chronicles-inscribed-list">
-                      <div className="chronicle-ink-entry">
-                        <div className="chronicle-ink-head">
-                          <span className="chronicle-vol">VOL. I</span>
-                          <span className="chronicle-ink-name">Lumen Journal</span>
-                          <span className="chronicle-ink-date">2025</span>
-                        </div>
-                        <p className="chronicle-ink-text">A digital reading room scored with light, interactive typography, and dynamic ambient illumination.</p>
-                      </div>
-
-                      <div className="chronicle-ink-entry">
-                        <div className="chronicle-ink-head">
-                          <span className="chronicle-vol">VOL. II</span>
-                          <span className="chronicle-ink-name">Forma Studio</span>
-                          <span className="chronicle-ink-date">2025</span>
-                        </div>
-                        <p className="chronicle-ink-text">Tactile product interface and generative canvas geometries exploring organic haptic feedback.</p>
-                      </div>
-
-                      <div className="chronicle-ink-entry">
-                        <div className="chronicle-ink-head">
-                          <span className="chronicle-vol">VOL. III</span>
-                          <span className="chronicle-ink-name">The Codex Engine</span>
-                          <span className="chronicle-ink-date">2024</span>
-                        </div>
-                        <p className="chronicle-ink-text">Proprietary narrative codex system with 60 FPS frame sequence synchronization and spatial audio.</p>
-                      </div>
-                    </div>
-
-                    <div className="folio-flourish">⚜ · ✦ · ⚜</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* VIEW E: CHAPTER IV — FUTURE GOALS & INTERESTS */}
-            {selectedChapter === 'future' && (
-              <div className="chapter-folio-view">
-                <div className="folio-top-bar">
-                  <button type="button" className="return-index-link" onClick={handleReturnToIndex}>
-                    <span>←</span> Return to Contents
-                  </button>
-                  <span className="folio-leaf-indicator">FOLIO IV · 25</span>
-                </div>
-
-                <div className="chapter-page-content">
-                  <div className="chapter-eyebrow">
-                    <span className="eyebrow-accent">✦</span> HORIZONS & VISION <span className="eyebrow-accent">✦</span>
-                  </div>
-                  <h2 className="chapter-heading">Future Goals & Interests</h2>
-                  <p className="chapter-subheading">Aspirations, Research & Future Inventions</p>
-                  <div className="antique-parchment-rule" />
-
-                  <div className="chapter-body-placeholder">
-                    <div className="focus-inscribed-list">
-                      <div className="focus-ink-block">
-                        <div className="focus-ink-tag">✦ SPATIAL WORLDS</div>
-                        <h4 className="focus-ink-head">Volumetric & Cinematic Narratives</h4>
-                        <p className="focus-ink-body">Merging physical museum aesthetics, WebGPU real-time shaders, and spatial audio to build exploratory environments.</p>
-                      </div>
-
-                      <div className="focus-ink-block">
-                        <div className="focus-ink-tag">✦ ACOUSTIC TACTILITY</div>
-                        <h4 className="focus-ink-head">Organic Haptic Web Systems</h4>
-                        <p className="focus-ink-body">Synthesized physics-based micro-acoustics calibrated to scroll velocity, finger momentum, and friction.</p>
-                      </div>
-
-                      <div className="focus-ink-block">
-                        <div className="focus-ink-tag">✦ COLLABORATION</div>
-                        <h4 className="focus-ink-head">Ateliers & Visionary Houses</h4>
-                        <p className="focus-ink-body">Partnering with design houses, authors, and experimental studios to construct lasting digital monographs.</p>
-                      </div>
-                    </div>
-
-                    <div className="folio-flourish">⚜ · ✦ · ⚜</div>
-                  </div>
-                </div>
-              </div>
-            )}
+            {renderFolioContent(selectedChapter, handleReturnToIndex)}
           </div>
         </div>
       </div>
