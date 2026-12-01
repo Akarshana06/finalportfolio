@@ -7,6 +7,7 @@ import {
   startPageFlippingAudio,
   stopPageFlippingAudio,
 } from '../lib/audio.js';
+import ExperienceRoadmap from './ExperienceRoadmap.jsx';
 
 const TOTAL_FRAMES = 190;
 const FPS = 25; // 25 frames/sec cinematic cadence (~7.6s total playback)
@@ -60,8 +61,9 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
   const animStateRef = useRef('IDLE');
   const [animState, setAnimState] = useState('IDLE');
 
-  // Chapter Navigation State
+  // Chapter Navigation & Camera Zoom State
   const [selectedChapter, setSelectedChapter] = useState(propChapter || null);
+  const [isZoomed, setIsZoomed] = useState(Boolean(propChapter));
   const [isFlippingPage, setIsFlippingPage] = useState(false);
   const [inkRevealed, setInkRevealed] = useState(false);
   const flipAnimIdRef = useRef(null);
@@ -82,6 +84,7 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
   useEffect(() => {
     if (propChapter !== undefined && propChapter !== selectedChapter) {
       setSelectedChapter(propChapter);
+      setIsZoomed(Boolean(propChapter));
     }
   }, [propChapter, selectedChapter]);
 
@@ -234,6 +237,9 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
 
     setIsFlippingPage(true);
     setInkRevealed(true);
+    if (!targetChapterId) {
+      setIsZoomed(false);
+    }
     playMultiPageRiffle();
 
     const FLIP_START_FRAME = 116;
@@ -258,10 +264,11 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
       if (linearProgress < 1) {
         flipAnimIdRef.current = requestAnimationFrame(pageFlipLoop);
       } else {
-        // Settle on clean reference frame 190
+        // Settle on clean reference frame 190 and glide camera zoom onto open spread
         drawFrame(TOTAL_FRAMES);
         setSelectedChapter(targetChapterId);
         setIsFlippingPage(false);
+        setIsZoomed(Boolean(targetChapterId));
         if (targetChapterId && onSelect) onSelect(targetChapterId);
         if (!targetChapterId && onBackToContents) onBackToContents();
       }
@@ -288,6 +295,7 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
     playBookCloseSound();
     changeAnimState('IDLE');
     setSelectedChapter(null);
+    setIsZoomed(false);
     setInkRevealed(false);
     setIsFlippingPage(false);
     isAnimatingRef.current = false;
@@ -308,6 +316,28 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedChapter, isContents, handleReturnToIndex, handleClose]);
+
+  // Shared bottom page navigation (Return to Contents + Next Page)
+  const renderChapterBottomNav = (onReturn, nextChapterId) => (
+    <nav className="folio-bottom-nav" aria-label="Page navigation">
+      {onReturn ? (
+        <button type="button" className="folio-nav-link return-index-link" onClick={onReturn}>
+          <span>←</span> Return to Contents
+        </button>
+      ) : (
+        <span />
+      )}
+      {nextChapterId && (
+        <button
+          type="button"
+          className="folio-nav-link next-page-link"
+          onClick={() => handleOpenChapter(nextChapterId)}
+        >
+          Next Page <span>→</span>
+        </button>
+      )}
+    </nav>
+  );
 
   // Master Folio Content Renderer
   const renderFolioContent = (chapterId, onReturn) => {
@@ -390,11 +420,6 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
       return (
         <div className="chapter-folio-view">
           <div className="folio-top-bar">
-            {onReturn && (
-              <button type="button" className="return-index-link" onClick={onReturn}>
-                <span>←</span> Return to Contents
-              </button>
-            )}
             <span className="folio-leaf-indicator">FOLIO I · 03</span>
           </div>
 
@@ -407,69 +432,33 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
             <div className="antique-parchment-rule" />
 
             <div className="chapter-body-placeholder">
-              <div className="author-monogram-line">
-                <span className="badge-letter">A</span>
-                <span className="badge-label">Akarshana</span>
-              </div>
-
-              <div className="placeholder-prose-block">
+              <div className="placeholder-prose-block prose-centered">
                 <p className="lead-paragraph">
-                  <span className="illuminated-drop-cap">I</span>
-                  n the intersection between cinema and code lies an obsession with tactile, deliberate design. Every screen is conceived not as a flat surface, but as an illuminated manuscript wrought in light, motion, and quiet wonder.
+                  I am a <strong className="ink-highlight-crimson">Creative MERN Stack Developer</strong> &amp; <strong className="ink-highlight-crimson">Freelancer</strong> with <strong className="ink-highlight">3+ real-world projects</strong>.
                 </p>
                 <p className="secondary-paragraph">
-                  This volume represents my dedication to high-craft front-end engineering, interactive 3D narrative systems, and spatial web design.
+                  Building these taught me <strong className="ink-highlight">new tools</strong> to craft <strong className="ink-highlight">secure websites</strong> with <strong className="ink-highlight">impressive animations</strong>.
+                </p>
+                <p className="secondary-paragraph">
+                  Through <strong className="ink-highlight-crimson">5+ hackathons</strong>, I adopt <strong className="ink-highlight">modern tech</strong>—growing technically &amp; <strong className="ink-highlight">professionally</strong>.
                 </p>
               </div>
-
-              <div className="folio-flourish">⚜ · ✦ · ⚜</div>
             </div>
           </div>
+
+          {renderChapterBottomNav(onReturn, 'experience')}
         </div>
       );
     }
 
     if (chapterId === 'experience') {
       return (
-        <div className="chapter-folio-view">
+        <div className="chapter-folio-view chapter-folio-passthrough">
           <div className="folio-top-bar">
-            {onReturn && (
-              <button type="button" className="return-index-link" onClick={onReturn}>
-                <span>←</span> Return to Contents
-              </button>
-            )}
             <span className="folio-leaf-indicator">FOLIO II · 09</span>
           </div>
 
-          <div className="chapter-page-content">
-            <div className="chapter-eyebrow">
-              <span className="eyebrow-accent">✦</span> ATELIER &amp; CRAFT <span className="eyebrow-accent">✦</span>
-            </div>
-            <h2 className="chapter-heading">Experience</h2>
-            <p className="chapter-subheading">Skills, Systems &amp; Project Introductions</p>
-            <div className="antique-parchment-rule" />
-
-            <div className="chapter-body-placeholder">
-              <div className="experience-inscribed-sections">
-                <div className="chapter-inscribed-section">
-                  <h4 className="section-ink-title">I. Creative Engineering</h4>
-                  <p className="section-ink-body">Interactive 3D, WebGL shaders, frame-by-frame canvas animation, and tactile micro-physics.</p>
-                </div>
-
-                <div className="chapter-inscribed-section">
-                  <h4 className="section-ink-title">II. Interface Architecture</h4>
-                  <p className="section-ink-body">Design systems, editorial typography, responsive canvas layouts, and high-performance front-end craft.</p>
-                </div>
-
-                <div className="chapter-inscribed-section">
-                  <h4 className="section-ink-title">III. Project Highlights</h4>
-                  <p className="section-ink-body">Lumen Journal, Forma Studio, and Fable &amp; Field.</p>
-                </div>
-              </div>
-
-              <div className="folio-flourish">⚜ · ✦ · ⚜</div>
-            </div>
-          </div>
+          {renderChapterBottomNav(onReturn, 'chronicles')}
         </div>
       );
     }
@@ -478,11 +467,6 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
       return (
         <div className="chapter-folio-view">
           <div className="folio-top-bar">
-            {onReturn && (
-              <button type="button" className="return-index-link" onClick={onReturn}>
-                <span>←</span> Return to Contents
-              </button>
-            )}
             <span className="folio-leaf-indicator">FOLIO III · 17</span>
           </div>
 
@@ -527,6 +511,8 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
               <div className="folio-flourish">⚜ · ✦ · ⚜</div>
             </div>
           </div>
+
+          {renderChapterBottomNav(onReturn, 'future')}
         </div>
       );
     }
@@ -535,11 +521,6 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
       return (
         <div className="chapter-folio-view">
           <div className="folio-top-bar">
-            {onReturn && (
-              <button type="button" className="return-index-link" onClick={onReturn}>
-                <span>←</span> Return to Contents
-              </button>
-            )}
             <span className="folio-leaf-indicator">FOLIO IV · 25</span>
           </div>
 
@@ -575,6 +556,8 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
               <div className="folio-flourish">⚜ · ✦ · ⚜</div>
             </div>
           </div>
+
+          {renderChapterBottomNav(onReturn, null)}
         </div>
       );
     }
@@ -592,8 +575,8 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
       role="region"
       aria-label="Interactive Cinematic Antique Book"
     >
-      {/* Book Stage Rig: Grounds canvas and overlay firmly onto the table */}
-      <div className="book-zoom-rig camera-overhead">
+      {/* Book Stage Rig: Smoothly zooms onto open two-page spread when reading a chapter */}
+      <div className={`book-zoom-rig ${isZoomed ? 'camera-zoomed-in' : 'camera-overhead'}`}>
         {/* 1920x1080 HTML5 Canvas rendering Google Flow frame sequence */}
         <canvas
           ref={canvasRef}
@@ -603,16 +586,57 @@ export default function CinematicBook({ phase, activeChapter: propChapter, onSel
         />
 
         {/* =====================================================================
-            STRICT TWO-PAGE PORTFOLIO PRESENTATION:
-            LEFT PAGE: 100% COMPLETELY EMPTY (Pristine antique paper texture of Frame 190)
+            LEFT-PAGE AUTHOR FRONTISPIECE PLATE:
+            Displays Akarshana's portrait mounted on the left parchment page
+            when Author Epilogue is open; stays clean & blank on Contents
+            ===================================================================== */}
+        <div
+          className={`book-left-page-overlay ${animState === 'PORTFOLIO_REVEAL' && selectedChapter === 'epilogue'
+            ? 'overlay-visible'
+            : 'overlay-hidden'
+            } ${isFlippingPage ? 'overlay-flipping' : ''}`}
+          aria-hidden={selectedChapter !== 'epilogue'}
+        >
+          {selectedChapter === 'epilogue' && (
+            <figure className="author-portrait-plate">
+              <div className="portrait-plate-frame">
+                <div className="portrait-image-wrap">
+                  <img
+                    src="/assets/author_portrait.webp"
+                    alt="Akarshana — Author Portrait"
+                    className="author-portrait-img"
+                  />
+                </div>
+              </div>
+
+              <figcaption className="portrait-plate-caption">
+                <div className="portrait-caption-name">AKARSHANA</div>
+                <div className="portrait-caption-role">Creative MERN Stack Developer</div>
+              </figcaption>
+            </figure>
+          )}
+        </div>
+
+        {/* =====================================================================
+            FULL TWO-PAGE TREASURE MAP SPREAD (EXPERIENCE CHAPTER):
+            Spans across both left and right open parchment pages
+            ===================================================================== */}
+        {animState === 'PORTFOLIO_REVEAL' && selectedChapter === 'experience' && !isFlippingPage && (
+          <div className="book-treasure-spread-overlay">
+            <ExperienceRoadmap />
+          </div>
+        )}
+
+        {/* =====================================================================
+            RIGHT-PAGE OVERLAY: Positioned strictly within the right page of Frame 190
             RIGHT PAGE: Table of Contents Index OR Chapter Folio Page
             All text inked directly onto the parchment (Zero tabular/card backgrounds)
             During page turn, overlay fades out cleanly while canvas flips real pages
             ===================================================================== */}
         <div
-          className={`book-right-page-overlay ${
-            animState === 'PORTFOLIO_REVEAL' ? 'overlay-visible' : 'overlay-hidden'
-          } ${isFlippingPage ? 'overlay-flipping' : ''}`}
+          className={`book-right-page-overlay ${animState === 'PORTFOLIO_REVEAL' ? 'overlay-visible' : 'overlay-hidden'
+            } ${isFlippingPage ? 'overlay-flipping' : ''} ${selectedChapter === 'experience' ? 'overlay-passthrough' : ''
+            }`}
         >
           {/* Top Close Folio Return Button (visible on index view) */}
           {!selectedChapter && !isFlippingPage && (

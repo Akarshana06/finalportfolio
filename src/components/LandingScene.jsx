@@ -481,9 +481,9 @@ export default function LandingScene({ phase, onReady, onBookClick, children }) 
                 {/* Subtle Golden Sheen on Hover */}
                 <div className="table-book-sheen" aria-hidden="true" />
 
-                {/* Floating Invitation Pill */}
-                <div className="table-book-pill">
-                  <span className="pill-star">✦</span> Click to Open Volume
+                {/* Inscription Wording Directly on the Book Cover (No Button Box) */}
+                <div className="table-book-wording">
+                  <span className="pill-star">✦</span> Click to Open Volume <span className="pill-star">✦</span>
                 </div>
               </div>
             )}
@@ -512,17 +512,6 @@ export default function LandingScene({ phase, onReady, onBookClick, children }) 
             </div>
           </div>
 
-          {/* Top Header Typography (Fades in smoothly as library illuminates) */}
-          <header className={`cinematic-header ${isRevealed ? 'ui-shown' : 'ui-hidden'}`}>
-            <div className="header-brand">
-              <span className="brand-star">✦</span>
-              <span className="brand-name">Akarshana's Archive</span>
-            </div>
-            <div className="header-tagline">
-              A PERSONAL PORTFOLIO · EST. WITH INTENTION
-            </div>
-          </header>
-
           {/* Upper Editorial Typography (Placed cleanly in upper atmosphere above the book) */}
           <div className={`cinematic-hero-copy ${isRevealed ? 'ui-shown' : 'ui-hidden'}`}>
             <div className="hero-eyebrow">
@@ -539,38 +528,6 @@ export default function LandingScene({ phase, onReady, onBookClick, children }) 
               Some lives are best told one chapter at a time.
             </p>
           </div>
-
-          {/* Bottom Navigation */}
-          <footer className={`cinematic-footer ${isRevealed ? 'ui-shown' : 'ui-hidden'}`}>
-            <button
-              type="button"
-              className="footer-link"
-              onClick={handleBookClick}
-            >
-              The Archive
-            </button>
-            <span className="footer-dot" />
-            <button
-              type="button"
-              className="footer-link"
-              onClick={handleBookClick}
-            >
-              Chapters
-            </button>
-          </footer>
-
-          {/* Quick Auto-Play / Skip Button in Corner */}
-          {!isRevealed && (
-            <button
-              type="button"
-              className="skip-scroll-btn"
-              onClick={handleScrollToReveal}
-              aria-label="Skip Scroll to Library"
-            >
-              <span>Explore Library</span>
-              <span className="skip-arrow">↓</span>
-            </button>
-          )}
         </div>
       </div>
     </div>
