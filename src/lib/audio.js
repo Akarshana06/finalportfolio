@@ -1,17 +1,58 @@
 let audioCtx = null;
+let userUnlocked = false;
+let unlockListenersAttached = false;
 
-function getAudioContext() {
-  if (typeof window === 'undefined') return null;
-  if (!audioCtx) {
+function hasActivation() {
+  if (userUnlocked) return true;
+  if (typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive) {
+    userUnlocked = true;
+    return true;
+  }
+  return false;
+}
+
+function ensureContextCreated() {
+  if (!audioCtx && typeof window !== 'undefined') {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (AudioContextClass) {
       audioCtx = new AudioContextClass();
     }
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
   return audioCtx;
+}
+
+function attachUnlockListeners() {
+  if (unlockListenersAttached || typeof window === 'undefined') return;
+  unlockListenersAttached = true;
+
+  const unlock = () => {
+    userUnlocked = true;
+    const ctx = ensureContextCreated();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  };
+
+  window.addEventListener('pointerdown', unlock, { passive: true, capture: true });
+  window.addEventListener('keydown', unlock, { passive: true, capture: true });
+}
+
+if (typeof window !== 'undefined') {
+  attachUnlockListeners();
+}
+
+function getAudioContext() {
+  if (typeof window === 'undefined') return null;
+  attachUnlockListeners();
+  if (!hasActivation()) return null;
+
+  const ctx = ensureContextCreated();
+  if (!ctx) return null;
+  if (ctx.state === 'suspended') {
+    if (!navigator.userActivation?.isActive) return null;
+    ctx.resume().catch(() => {});
+  }
+  return ctx;
 }
 
 // Single crisp page turn sound (parchment friction + edge flick + air flutter)
@@ -356,10 +397,12 @@ export function startPageFlippingAudio() {
 }
 
 export function stopPageFlippingAudio() {
+  const wasFlipping = Boolean(pageFlipTimer);
   if (pageFlipTimer) {
     clearInterval(pageFlipTimer);
     pageFlipTimer = null;
   }
+  if (!wasFlipping) return;
 
   // Soft page settle sound
   try {
@@ -401,3 +444,41 @@ export function stopPageFlippingAudio() {
 
 
 
+
+// Crisp Temple-Run style crystalline coin chime when selecting a roadmap milestone
+export function playCoinChime(tier = 'Gold') {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const baseFreqMap = {
+      Gold: 987.77,
+      Silver: 1174.66,
+      Emerald: 1318.51,
+      Ruby: 1479.98,
+    };
+    const root = baseFreqMap[tier] || 987.77;
+
+    [root, root * 1.498].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const startAt = now + idx * 0.055;
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, startAt);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.015, startAt + 0.18);
+
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.linearRampToValueAtTime(0.11, startAt + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.34);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + 0.36);
+    });
+  } catch {
+    // Ignore audio error
+  }
+}

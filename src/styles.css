@@ -884,38 +884,45 @@ button {
   transform: scale(1.05);
 }
 
-.table-book-pill {
+.table-book-wording {
   position: absolute;
-  bottom: -20px;
+  top: 40%;
   left: 50%;
-  transform: translateX(-50%) translateY(8px);
-  padding: 8px 22px;
-  border-radius: 24px;
-  background: rgba(14, 10, 7, 0.88);
-  border: 1px solid rgba(220, 195, 140, 0.45);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 20px rgba(255, 235, 180, 0.18);
-  backdrop-filter: blur(10px);
-  color: #f7efe2;
+  transform: translate(-50%, -50%);
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0;
+  color: #f3e4c6;
   font-family: var(--cinzel);
-  font-size: clamp(10px, 0.88vw, 12px);
-  letter-spacing: 0.22em;
+  font-size: clamp(10px, 0.92vw, 13px);
+  font-weight: 500;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
-  opacity: 0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.98),
+    0 0 18px rgba(0, 0, 0, 0.92),
+    0 0 22px rgba(223, 194, 126, 0.35);
+  opacity: 0.85;
   z-index: 25;
-  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.4s ease, color 0.4s ease;
 }
 
 .pill-star {
   color: #dfc27e;
-  margin-right: 6px;
-  text-shadow: 0 0 10px rgba(223, 194, 126, 0.6);
+  margin: 0 6px;
+  text-shadow: 0 0 10px rgba(223, 194, 126, 0.65);
 }
 
-.book-hovered .table-book-pill {
+.book-hovered .table-book-wording {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  color: #fff6e3;
+  transform: translate(-50%, -52%);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.98),
+    0 0 24px rgba(223, 194, 126, 0.7);
 }
 
 /* Initial Scroll Invitation Prompt */
@@ -1006,53 +1013,6 @@ button {
   }
 }
 
-/* Quick Skip / Auto-Scroll Button */
-.skip-scroll-btn {
-  position: absolute;
-  bottom: 24px;
-  right: 5vw;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 18px;
-  background: rgba(14, 10, 7, 0.72);
-  border: 1px solid rgba(212, 181, 106, 0.35);
-  border-radius: 20px;
-  color: #d4b56a;
-  font-family: var(--cinzel);
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  backdrop-filter: blur(8px);
-  cursor: pointer;
-  z-index: 25;
-  transition: all 0.3s ease;
-}
-
-.skip-scroll-btn:hover {
-  background: rgba(26, 18, 12, 0.95);
-  border-color: rgba(212, 181, 106, 0.8);
-  box-shadow: 0 0 16px rgba(212, 181, 106, 0.3);
-  transform: translateY(-2px);
-}
-
-.skip-arrow {
-  font-size: 13px;
-  animation: skipBounce 1.5s infinite;
-}
-
-@keyframes skipBounce {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(3px);
-  }
-}
-
 /* Atmospheric Film Vignette */
 .film-vignette {
   position: absolute;
@@ -1062,51 +1022,6 @@ button {
   background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.45) 70%, rgba(0, 0, 0, 0.88) 100%);
   pointer-events: none;
   z-index: 20;
-}
-
-/* Typography Layer: Header */
-.cinematic-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 24px 5vw;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  z-index: 25;
-  transition: opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1), transform 1.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.header-brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-family: var(--serif);
-  font-size: clamp(16px, 1.4vw, 20px);
-  color: #dfc796;
-  letter-spacing: 0.02em;
-}
-
-.brand-star {
-  color: #d4b56a;
-  font-size: 14px;
-  text-shadow: 0 0 12px rgba(212, 181, 106, 0.6);
-}
-
-.brand-name {
-  font-weight: 500;
-  text-shadow: 0 0 20px rgba(0, 0, 0, 0.85);
-}
-
-.header-tagline {
-  font-family: var(--cinzel);
-  font-size: clamp(9px, 0.8vw, 11px);
-  letter-spacing: 0.22em;
-  color: #92836e;
-  text-transform: uppercase;
-  font-weight: 500;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
 }
 
 /* Typography Layer: Hero Copy in Upper Atmosphere (Safely Above the Book) */
@@ -1169,44 +1084,6 @@ button {
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95);
 }
 
-/* Typography Layer: Footer */
-.cinematic-footer {
-  position: absolute;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  z-index: 25;
-  transition: opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1), transform 1.5s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.footer-link {
-  background: none;
-  border: 0;
-  padding: 4px 6px;
-  font-family: var(--cinzel);
-  font-size: clamp(9px, 0.85vw, 11px);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: #8c7e6a;
-  cursor: pointer;
-  transition: color 0.3s ease, text-shadow 0.3s ease;
-}
-
-.footer-link:hover {
-  color: #d4b56a;
-  text-shadow: 0 0 14px rgba(212, 181, 106, 0.55);
-}
-
-.footer-dot {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #645644;
-}
-
 /* Visibility Classes */
 .ui-hidden {
   opacity: 0;
@@ -1219,10 +1096,6 @@ button {
   transform: translate(-50%, calc(-50% + 14px));
 }
 
-.cinematic-footer.ui-hidden {
-  transform: translate(-50%, 12px);
-}
-
 .ui-shown {
   opacity: 1;
   transform: none;
@@ -1231,10 +1104,6 @@ button {
 
 .cinematic-hero-copy.ui-shown {
   transform: translate(-50%, -50%);
-}
-
-.cinematic-footer.ui-shown {
-  transform: translateX(-50%);
 }
 
 
@@ -1267,21 +1136,23 @@ button {
 
 /* =====================================================================
    CAMERA RIG:
-   Stationary overhead view on wooden table (Zero scaling / jump)
+   Overhead spread (scale 1) -> Bilateral reading zoom (scale 1.26)
+   Centered on spine (50% 48%) so both left & right pages stay fully visible
    ===================================================================== */
 .book-zoom-rig {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transform-origin: 50% 50%;
+  transform-origin: 50% 48%;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
   perspective: 2500px;
   transform-style: preserve-3d;
   transform: scale(1);
 }
 
 .book-zoom-rig.camera-zoomed-in {
-  transform: scale(1);
+  transform: scale(1.26);
 }
 
 .book-animation-canvas {
@@ -1294,32 +1165,143 @@ button {
 }
 
 /* Hide landing typography and interactive hotspot during book opening and reading */
-.phase-opening .cinematic-header,
 .phase-opening .cinematic-hero-copy,
-.phase-opening .cinematic-footer,
 .phase-opening .table-book-hotspot,
 .phase-opening .scroll-entry-prompt,
-.phase-opening .skip-scroll-btn,
-.phase-contents .cinematic-header,
 .phase-contents .cinematic-hero-copy,
-.phase-contents .cinematic-footer,
 .phase-contents .table-book-hotspot,
 .phase-contents .scroll-entry-prompt,
-.phase-contents .skip-scroll-btn,
-.phase-chapter .cinematic-header,
 .phase-chapter .cinematic-hero-copy,
-.phase-chapter .cinematic-footer,
 .phase-chapter .table-book-hotspot,
-.phase-chapter .scroll-entry-prompt,
-.phase-chapter .skip-scroll-btn {
+.phase-chapter .scroll-entry-prompt {
   opacity: 0 !important;
   pointer-events: none !important;
   transition: opacity 0.4s ease;
 }
 
 /* =====================================================================
+   LEFT-PAGE OVERLAY: Antique Frontispiece Portrait Plate (Author Epilogue)
+   Positioned symmetrically on the left parchment leaf of Frame 190
+   ===================================================================== */
+.book-left-page-overlay {
+  position: absolute;
+  left: 24.5%;
+  top: 16.5%;
+  width: 25.0%;
+  height: 63.5%;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  box-sizing: border-box;
+  padding: 6px 10px;
+}
+
+.book-left-page-overlay.overlay-visible {
+  opacity: 1;
+}
+
+.book-left-page-overlay.overlay-flipping {
+  opacity: 0 !important;
+  transition: opacity 0.15s ease !important;
+}
+
+.author-portrait-plate {
+  margin: 0;
+  width: 94%;
+  max-width: 410px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.portrait-plate-frame {
+  position: relative;
+  width: min(88%, 41vh);
+  padding: 9px;
+  background: linear-gradient(145deg, rgba(226, 198, 138, 0.42), rgba(148, 108, 52, 0.38));
+  border: 1px solid rgba(94, 62, 28, 0.62);
+  box-shadow: inset 0 0 10px rgba(72, 44, 18, 0.28),
+    0 6px 20px rgba(38, 20, 8, 0.28);
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.portrait-plate-frame::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(110, 74, 34, 0.5);
+  pointer-events: none;
+  border-radius: 2px;
+}
+
+.portrait-image-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 11 / 12;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #f2e8d4;
+  border: 1px solid rgba(130, 92, 46, 0.45);
+}
+
+.portrait-image-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%,
+      transparent 56%,
+      rgba(232, 212, 174, 0.34) 84%,
+      rgba(160, 122, 72, 0.48) 100%);
+  box-shadow: inset 0 0 24px rgba(56, 32, 12, 0.32);
+}
+
+.author-portrait-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center top;
+  filter: sepia(0.08) contrast(1.04) brightness(0.97) saturate(0.96);
+}
+
+.portrait-plate-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.portrait-caption-name {
+  font-family: var(--cinzel);
+  font-size: clamp(12px, 1.05vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: #160c05;
+  mix-blend-mode: multiply;
+  margin-top: 2px;
+}
+
+.portrait-caption-role {
+  font-family: var(--fell);
+  font-style: italic;
+  font-size: clamp(10.5px, 0.85vw, 12.5px);
+  color: #6b1c22;
+  mix-blend-mode: multiply;
+}
+
+/* =====================================================================
    RIGHT-PAGE OVERLAY: Positioned strictly within the right page of Frame 190
-   LEFT PAGE: 100% COMPLETELY EMPTY (Pristine antique paper texture of Frame 190)
+   RIGHT PAGE: Table of Contents Index OR Chapter Folio Page
    ALL TEXT INSCRIBED IN THE EXACT CENTER · FOUR CORNERS COMPLETELY EMPTY
    During page turns, overlay instantly hides while canvas renders real pages
    ===================================================================== */
@@ -1382,7 +1364,7 @@ button {
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0 12px;
+  padding: 0 8px;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
   display: flex;
@@ -1675,48 +1657,70 @@ button {
 }
 
 /* =====================================================================
-   VIEW B..E: ZOOMED CHAPTER PAGE VIEWS (Natural Manuscript Inking, Zero Cards)
+   VIEW B..E: CHAPTER PAGE VIEWS (Top-to-Bottom Book Reading Flow, Zero Cards)
    ===================================================================== */
 .chapter-folio-view {
   width: 100%;
-  margin: auto 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-align: center;
   animation: folioFadeIn 0.35s ease forwards;
-  padding: 4px 0;
+  padding: 8px 4px;
+  box-sizing: border-box;
 }
 
 .folio-top-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   width: 100%;
-  padding-bottom: 6px;
-  margin-bottom: 12px;
-  border-bottom: 1px dashed rgba(138, 106, 50, 0.35);
+  padding-bottom: 2px;
+  margin-bottom: 2px;
+  flex-shrink: 0;
 }
 
+.folio-bottom-nav {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(138, 106, 50, 0.35);
+  flex-shrink: 0;
+}
+
+.folio-nav-link,
 .return-index-link {
   background: none !important;
   border: none !important;
   box-shadow: none !important;
   font-family: var(--cinzel);
-  font-size: 11px;
+  font-size: clamp(9.5px, 0.8vw, 11.5px);
   font-weight: 700;
   color: #6b1c22;
   cursor: pointer;
   letter-spacing: 0.1em;
+  text-transform: uppercase;
   padding: 2px 0;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, transform 0.2s ease;
   mix-blend-mode: multiply;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .return-index-link:hover {
   color: #160c05;
   transform: translateX(-3px);
+}
+
+.next-page-link:hover {
+  color: #160c05;
+  transform: translateX(3px);
 }
 
 .folio-leaf-indicator {
@@ -1730,17 +1734,38 @@ button {
 
 .chapter-page-content {
   width: 100%;
-  padding: 2px 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 28, 34, 0.22) transparent;
+}
+
+.chapter-page-content::-webkit-scrollbar {
+  width: 3px;
+}
+
+.chapter-page-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chapter-page-content::-webkit-scrollbar-thumb {
+  background: rgba(110, 28, 34, 0.22);
+  border-radius: 2px;
 }
 
 .chapter-eyebrow {
   font-family: var(--cinzel);
-  font-size: 9px;
+  font-size: clamp(8.5px, 0.72vw, 9.5px);
   letter-spacing: 0.22em;
   color: #6b1c22;
   font-weight: 700;
   text-transform: uppercase;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
   mix-blend-mode: multiply;
 }
 
@@ -1750,11 +1775,11 @@ button {
 
 .chapter-heading {
   font-family: var(--display);
-  font-size: 25px;
+  font-size: clamp(20px, 2.05vw, 31px);
   font-weight: 800;
   color: #140b05;
   letter-spacing: 0.06em;
-  margin: 2px 0 3px;
+  margin: 1px 0 2px;
   mix-blend-mode: multiply;
   text-shadow: 0 0 1px rgba(20, 11, 5, 0.4);
 }
@@ -1762,9 +1787,9 @@ button {
 .chapter-subheading {
   font-family: var(--fell);
   font-style: italic;
-  font-size: 13px;
+  font-size: clamp(11.5px, 1.0vw, 15px);
   color: #4e2f18;
-  margin: 0 0 12px;
+  margin: 0 0 6px;
   mix-blend-mode: multiply;
 }
 
@@ -1772,13 +1797,13 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 7px;
+  margin: 8px 0 8px;
 }
 
 .badge-letter {
   font-family: var(--display);
-  font-size: 26px;
+  font-size: clamp(20px, 1.8vw, 25px);
   font-weight: 800;
   color: #6b1c22;
   line-height: 1;
@@ -1787,36 +1812,54 @@ button {
 
 .badge-label {
   font-family: var(--cinzel);
-  font-size: 14px;
+  font-size: clamp(12px, 1.05vw, 14px);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #160c05;
   mix-blend-mode: multiply;
 }
 
+.chapter-body-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+}
+
 .placeholder-prose-block {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-top: 14px;
+  margin-bottom: 10px;
   text-align: left;
+}
+
+.placeholder-prose-block.prose-centered {
+  margin: auto 0;
+  gap: clamp(10px, 1.0vw, 16px);
+  text-align: center;
+  align-items: center;
+  padding: 0;
 }
 
 .lead-paragraph {
   font-family: var(--serif);
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: clamp(17px, 1.7vw, 29px);
+  line-height: 1.36;
   color: #24150a;
+  font-weight: 500;
   margin: 0;
   mix-blend-mode: multiply;
 }
 
 .illuminated-drop-cap {
   font-family: var(--display);
-  font-size: 34px;
-  line-height: 0.8;
+  font-size: clamp(32px, 2.9vw, 42px);
+  line-height: 0.78;
   float: left;
-  padding-right: 6px;
+  padding-right: 7px;
   color: #6b1c22;
   font-weight: 800;
   mix-blend-mode: multiply;
@@ -1824,55 +1867,546 @@ button {
 
 .secondary-paragraph {
   font-family: var(--serif);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: #352012;
+  font-size: clamp(17px, 1.7vw, 29px);
+  line-height: 1.36;
+  color: #29180c;
+  font-weight: 500;
   margin: 0;
   mix-blend-mode: multiply;
 }
 
-/* Inscribed Sections (Experience) */
-.experience-inscribed-sections {
+.ink-highlight {
+  font-weight: 700;
+  color: #140b05;
+  text-shadow: 0 0 0.4px rgba(20, 11, 5, 0.55);
+}
+
+.ink-highlight-crimson {
+  font-weight: 700;
+  color: #6b1c22;
+  text-shadow: 0 0 0.4px rgba(107, 28, 34, 0.45);
+}
+
+/* Full Two-Page Celestial Cliffs Treasure Map Spread (Experience Chapter) */
+.book-right-page-overlay.overlay-passthrough,
+.chapter-folio-view.chapter-folio-passthrough,
+.chapter-folio-view.chapter-folio-passthrough .chapter-page-content {
+  pointer-events: none !important;
+}
+
+.chapter-folio-view.chapter-folio-passthrough .folio-bottom-nav,
+.chapter-folio-view.chapter-folio-passthrough .folio-bottom-nav button {
+  pointer-events: auto !important;
+}
+
+.book-treasure-spread-overlay {
+  position: absolute;
+  left: 24.5%;
+  top: 16.5%;
+  width: 51.5%;
+  height: 63.5%;
+  z-index: 29;
+  pointer-events: auto;
+  animation: folioFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.treasure-spread-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1800px;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+/* Milestones word centered across the top middle of both open pages */
+.treasure-spread-title {
+  position: absolute;
+  top: 1.0%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 2px 14px;
+  font-family: var(--display);
+  font-size: clamp(16px, 1.6vw, 24px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #160c05;
+  text-shadow: 0 1px 6px rgba(247, 236, 212, 0.85);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.treasure-spread-title .eyebrow-accent {
+  color: #7c2429;
+  font-size: 0.68em;
+  vertical-align: middle;
+  margin: 0 4px;
+}
+
+/* Landscape recomposed map image blended seamlessly into both parchment book pages */
+.treasure-map-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0.94;
+  filter: contrast(1.06) brightness(1.03);
+  z-index: 0;
+}
+
+.treasure-cartography-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  z-index: 2;
+}
+
+.treasure-cursor-lantern {
+  position: absolute;
+  width: clamp(56px, 5.5vw, 88px);
+  height: clamp(56px, 5.5vw, 88px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 232, 165, 0.35) 0%,
+    rgba(220, 175, 92, 0.14) 48%,
+    transparent 74%
+  );
+  pointer-events: none;
+  z-index: 4;
+  mix-blend-mode: soft-light;
+}
+
+/* Discovery Instruction Pop Message tucked cleanly in calm lower-center sky */
+.treasure-prompt-banner {
+  position: absolute;
+  left: 55%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  min-width: clamp(178px, 18.5vw, 270px);
+  max-width: 42%;
+  padding: 6px 16px 7px;
+  background: linear-gradient(155deg, rgba(250, 240, 218, 0.96), rgba(232, 210, 170, 0.96));
+  border: 1.2px solid rgba(138, 98, 40, 0.75);
+  border-radius: 4px;
+  box-shadow: 0 8px 22px rgba(20, 10, 4, 0.34),
+    inset 0 0 8px rgba(138, 98, 40, 0.16);
+  text-align: center;
+  z-index: 26;
+  animation: promptSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes promptSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.treasure-prompt-close {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  background: transparent;
+  border: none;
+  color: #6b1c22;
+  font-size: 13px;
+  line-height: 1;
+  padding: 1px 4px;
+  cursor: pointer;
+}
+
+.treasure-prompt-title {
+  font-family: var(--cinzel);
+  font-size: clamp(7.2px, 0.65vw, 9px);
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: #6b1c22;
+  margin-bottom: 2px;
+}
+
+.treasure-prompt-body {
+  font-family: var(--fell);
+  font-style: italic;
+  font-size: clamp(9.8px, 0.84vw, 12px);
+  line-height: 1.28;
+  color: #261509;
+}
+
+.roadmap-coin-station {
+  position: absolute;
+  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  text-align: left;
-  margin-bottom: 16px;
-  width: 100%;
+  align-items: center;
+  justify-content: center;
+  z-index: 8;
+  perspective: 900px;
 }
 
-.chapter-inscribed-section {
+.roadmap-coin-station.coin-selected {
+  z-index: 20;
+}
+
+/* First Phase: Coin color glows first on the floating island before coin emerges */
+.coin-discovery-bloom {
+  position: absolute;
+  width: clamp(44px, 4.3vw, 66px);
+  height: clamp(44px, 4.3vw, 66px);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, var(--gem-glow) 0%, transparent 72%);
+  filter: blur(5px);
+  z-index: 1;
+}
+
+.coin-discovery-bloom.bloom-erupting {
+  animation: coinColorErupt 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.coin-discovery-bloom.bloom-settled {
+  opacity: 0.46;
+  transform: scale(0.92);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+@keyframes coinColorErupt {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+
+  100% {
+    opacity: 0.88;
+    transform: scale(1.06);
+  }
+}
+
+.coin-ground-shadow {
+  position: absolute;
+  bottom: -2px;
+  width: clamp(16px, 1.6vw, 24px);
+  height: clamp(4.5px, 0.42vw, 7px);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(24, 12, 4, 0.6) 0%,
+    rgba(24, 12, 4, 0.22) 60%,
+    transparent 100%
+  );
+  filter: blur(1.2px);
+  pointer-events: none;
+  animation: coinShadowPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes coinShadowPulse {
+
+  0%,
+  100% {
+    transform: scale(1.04);
+    opacity: 0.6;
+  }
+
+  50% {
+    transform: scale(0.65);
+    opacity: 0.24;
+  }
+}
+
+/* Small realistic size Temple-Run coin on each floating island */
+.coin-interactive-btn {
+  position: relative;
+  width: clamp(24px, 2.35vw, 34px);
+  height: clamp(30px, 2.95vw, 42px);
   background: transparent !important;
   border: none !important;
+  box-shadow: none !important;
   padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  outline: none;
+  z-index: 2;
 }
 
-.section-ink-title {
+/* Generous invisible tap/hover hit area before discovery */
+.coin-interactive-btn.coin-concealed {
+  width: clamp(38px, 3.8vw, 56px);
+  height: clamp(38px, 3.8vw, 56px);
+  cursor: crosshair;
+}
+
+.coin-interactive-btn.coin-visible {
+  animation: coinEmergeFromGlow 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes coinEmergeFromGlow {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) translateY(8px);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.12) translateY(-2px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.coin-interactive-btn.coin-visible:hover,
+.coin-selected .coin-interactive-btn.coin-visible {
+  transform: scale(1.22);
+}
+
+.coin-jump-bob {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: coinJumpBob 2.6s ease-in-out infinite;
+}
+
+@keyframes coinJumpBob {
+
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+
+  46% {
+    transform: translateY(-7.5px);
+  }
+
+  54% {
+    transform: translateY(-8px);
+  }
+}
+
+.coin-3d-spinner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: coinSpinY 4.0s linear infinite;
+}
+
+.coin-aura {
+  position: absolute;
+  width: 95%;
+  height: 80%;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: coinJumpBob 2.6s ease-in-out infinite;
+  opacity: 0.48;
+  filter: blur(5px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.coin-interactive-btn:hover .coin-aura,
+.coin-selected .coin-aura {
+  opacity: 0.9;
+}
+
+@keyframes coinSpinY {
+  0% {
+    transform: rotateX(10deg) rotateY(0deg);
+  }
+
+  100% {
+    transform: rotateX(10deg) rotateY(360deg);
+  }
+}
+
+.coin-slice {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.coin-front {
+  transform: translateZ(2px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.coin-rim-1 {
+  transform: translateZ(1px);
+  clip-path: polygon(50% 2.5%, 93.75% 50%, 50% 97.5%, 6.25% 50%);
+}
+
+.coin-rim-2 {
+  transform: translateZ(0px);
+  clip-path: polygon(50% 2.5%, 93.75% 50%, 50% 97.5%, 6.25% 50%);
+}
+
+.coin-rim-3 {
+  transform: translateZ(-1px);
+  clip-path: polygon(50% 2.5%, 93.75% 50%, 50% 97.5%, 6.25% 50%);
+}
+
+.coin-back {
+  transform: translateZ(-2px) rotateY(180deg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.diamond-coin-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tier-gold .coin-aura {
+  background: radial-gradient(circle, rgba(245, 200, 72, 0.9) 0%, transparent 72%);
+}
+
+.tier-silver .coin-aura {
+  background: radial-gradient(circle, rgba(215, 232, 248, 0.92) 0%, transparent 72%);
+}
+
+.tier-emerald .coin-aura {
+  background: radial-gradient(circle, rgba(40, 224, 126, 0.85) 0%, transparent 72%);
+}
+
+.tier-ruby .coin-aura {
+  background: radial-gradient(circle, rgba(242, 61, 94, 0.9) 0%, transparent 72%);
+}
+
+/* Milestone Popup Card */
+.roadmap-popup-anchor {
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 35;
+  animation: popupAppear 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes popupAppear {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.92) translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1) translateY(0);
+  }
+}
+
+.roadmap-popup-card {
+  position: relative;
+}
+
+.roadmap-popup-box {
+  position: relative;
+  display: block;
+  text-decoration: none;
+  min-width: clamp(164px, 16.5vw, 232px);
+  padding: 9px 16px 10px;
+  background: linear-gradient(155deg, rgba(251, 242, 222, 0.98), rgba(232, 210, 170, 0.98));
+  border: 1.5px solid #8c6326;
+  border-radius: 5px;
+  box-shadow: 0 12px 28px rgba(18, 9, 3, 0.48),
+    inset 0 0 10px rgba(138, 98, 42, 0.2);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.roadmap-popup-box:hover {
+  transform: translateY(-2px);
+  border-color: #6b1c22;
+  box-shadow: 0 14px 30px rgba(18, 9, 3, 0.56),
+    0 0 16px rgba(212, 181, 106, 0.45);
+}
+
+.roadmap-popup-close {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  z-index: 3;
+  background: transparent;
+  border: none;
+  color: #6b1c22;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.popup-tier-row {
   font-family: var(--cinzel);
-  font-size: 14.5px;
+  font-size: clamp(7.5px, 0.65vw, 9px);
   font-weight: 700;
-  color: #160c05;
-  letter-spacing: 0.06em;
-  margin: 0 0 3px;
-  mix-blend-mode: multiply;
+  letter-spacing: 0.14em;
+  color: #6b1c22;
+  margin-bottom: 2px;
 }
 
-.section-ink-body {
+.popup-project-name {
+  font-family: var(--display);
+  font-size: clamp(12.5px, 1.1vw, 15.5px);
+  font-weight: 800;
+  color: #160c05;
+  margin-bottom: 3px;
+}
+
+.popup-visit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-family: var(--serif);
-  font-size: 12px;
-  line-height: 1.45;
-  color: #382415;
-  margin: 0;
-  mix-blend-mode: multiply;
+  font-style: italic;
+  font-size: clamp(10.5px, 0.88vw, 12.5px);
+  font-weight: 600;
+  color: #5b3b18;
+}
+
+.roadmap-popup-box:hover .popup-visit-link {
+  color: #6b1c22;
+  text-decoration: underline;
 }
 
 /* Inscribed Chronicles */
 .chronicles-inscribed-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   text-align: left;
-  margin-bottom: 16px;
+  margin-top: 8px;
+  margin-bottom: 8px;
   width: 100%;
 }
 
@@ -1900,7 +2434,7 @@ button {
 
 .chronicle-ink-name {
   font-family: var(--cinzel);
-  font-size: 14px;
+  font-size: clamp(13px, 1.12vw, 15.5px);
   font-weight: 700;
   color: #160c05;
   flex: 1;
@@ -1918,9 +2452,9 @@ button {
 
 .chronicle-ink-text {
   font-family: var(--serif);
-  font-size: 12px;
-  line-height: 1.45;
-  color: #382415;
+  font-size: clamp(12.5px, 1.08vw, 14.5px);
+  line-height: 1.48;
+  color: #301d10;
   margin: 0;
   mix-blend-mode: multiply;
 }
@@ -1929,9 +2463,10 @@ button {
 .focus-inscribed-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   text-align: left;
-  margin-bottom: 16px;
+  margin-top: 12px;
+  margin-bottom: 12px;
   width: 100%;
 }
 
@@ -1953,7 +2488,7 @@ button {
 
 .focus-ink-head {
   font-family: var(--cinzel);
-  font-size: 14px;
+  font-size: clamp(13px, 1.12vw, 15.5px);
   font-weight: 700;
   color: #160c05;
   margin: 0 0 3px;
@@ -1962,9 +2497,9 @@ button {
 
 .focus-ink-body {
   font-family: var(--serif);
-  font-size: 12px;
-  line-height: 1.45;
-  color: #382415;
+  font-size: clamp(12.5px, 1.08vw, 14.5px);
+  line-height: 1.48;
+  color: #301d10;
   margin: 0;
   mix-blend-mode: multiply;
 }
@@ -1981,11 +2516,19 @@ button {
 /* Mobile & Tablet Responsiveness */
 @media (max-width: 768px) {
   .book-zoom-rig {
-    transform-origin: 50% 50%;
+    transform-origin: 50% 48%;
   }
 
   .book-zoom-rig.camera-zoomed-in {
-    transform: scale(1);
+    transform: scale(1.14);
+  }
+
+  .book-left-page-overlay {
+    left: 24.5%;
+    top: 16.5%;
+    width: 25.0%;
+    height: 63.5%;
+    padding: 0 6px;
   }
 
   .book-right-page-overlay {
